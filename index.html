@@ -32,6 +32,17 @@
 
   <!-- connected app -->
   <section id="app" hidden>
+    <!-- profile card (user.info.profile) -->
+    <div id="profile" class="profile">
+      <img id="pAvatar" class="pavatar" alt="">
+      <div class="pmeta">
+        <div class="pname"><b id="pDisplay"></b> <span id="pVerified" class="verified" title="Verified account" hidden>✓</span></div>
+        <div id="pUsername" class="muted"></div>
+        <p id="pBio" class="pbio" hidden></p>
+      </div>
+      <a id="pLink" class="ghost plink" target="_blank" rel="noopener" hidden>View profile on TikTok ↗</a>
+    </div>
+
     <nav class="tabs">
       <button class="tab on" data-tab="publish">Publish</button>
       <button class="tab" data-tab="stats">Stats</button>
@@ -84,6 +95,11 @@
         <small class="hint">After publishing, it may take a few minutes for the video to appear on your profile.</small>
 
         <button id="publish" class="btn" disabled>Publish to TikTok</button>
+
+        <div class="or"><span>or</span></div>
+        <button id="draft" class="btn alt" disabled>Send to TikTok as a draft</button>
+        <small class="hint">The video goes to your TikTok inbox. You'll get a notification in the TikTok app to edit, add a caption and post it yourself.</small>
+
         <div id="pubResult" class="result" hidden></div>
       </div>
     </div>
@@ -97,6 +113,10 @@
   </section>
 
 </main>
+<footer class="foot">
+  <a href="https://clippost.github.io/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+  <a href="https://clippost.github.io/terms.html" target="_blank" rel="noopener">Terms of Service</a>
+</footer>
 <script src="/app.js"></script>
 </body>
 </html>

@@ -16,6 +16,7 @@ httpOnly session cookie and expires on its own.
 - `GET /api/creator-info` → available privacy options / limits.
 - `POST /api/publish-init` → starts a Direct Post, returns `{ publish_id, upload_url }`.
   The browser then `PUT`s the video bytes straight to TikTok (large files never touch our server).
+- `POST /api/upload-init` → uploads to the creator's TikTok inbox as a draft (`video.upload`); same browser `PUT`.
 - `POST /api/publish-status` → polls the publish status.
 - `GET /api/logout` → clears the session cookie.
 

@@ -42,6 +42,7 @@ function showApp() {
   $('who').hidden = false;
   $('dname').textContent = USER.display_name || 'TikTok user';
   if (USER.avatar_url) $('avatar').src = USER.avatar_url;
+  renderProfile();
 
   // tabs
   document.querySelectorAll('.tab').forEach((t) =>
@@ -50,6 +51,24 @@ function showApp() {
 
   wirePublish();
   loadCreator();
+}
+
+function renderProfile() {
+  $('pDisplay').textContent = USER.display_name || 'TikTok user';
+  if (USER.avatar_url) $('pAvatar').src = USER.avatar_url; else $('pAvatar').hidden = true;
+  $('pUsername').textContent = USER.username ? '@' + USER.username : '';
+  $('pVerified').hidden = !USER.is_verified;
+  $('pBio').hidden = !USER.bio_description;
+  $('pBio').textContent = USER.bio_description || '';
+  const link = profileUrl();
+  $('pLink').hidden = !link;
+  if (link) $('pLink').href = link;
+}
+
+function profileUrl() {
+  if (USER && USER.profile_web_link) return USER.profile_web_link;
+  if (USER && USER.username) return 'https://www.tiktok.com/@' + encodeURIComponent(USER.username);
+  return '';
 }
 
 function switchTab(name) {
@@ -89,7 +108,8 @@ function wirePublish() {
 
   ['privacy', 'allowComment', 'allowDuet', 'allowStitch', 'cc', 'ccYours', 'ccBranded']
     .forEach((id) => $(id).addEventListener('change', updateState));
-  $('publish').addEventListener('click', doPublish);
+  $('publish').addEventListener('click', () => doUpload('direct'));
+  $('draft').addEventListener('click', () => doUpload('draft'));
   updateState();
 }
 
@@ -162,34 +182,43 @@ function updateState() {
     : tooBig ? 'Video is too large (max 64 MB in this version).' : '';
   if (CREATOR) { $('limitNote').hidden = !note; $('limitNote').textContent = note; }
 
-  $('publish').disabled = !CREATOR || !f || !priv.value || tooLong || tooBig || (cc && !yours && !branded);
+  $('publish').disabled = BUSY || !CREATOR || !f || !priv.value || tooLong || tooBig || (cc && !yours && !branded);
+  $('draft').disabled = BUSY || !f || tooBig;
 }
 
-async function doPublish() {
+let BUSY = false;
+
+/** mode 'direct' = Direct Post (video.publish) · 'draft' = upload to the TikTok inbox (video.upload). */
+async function doUpload(mode) {
   const f = $('video').files[0];
   if (!f) return;
-  const btn = $('publish');
   const out = $('pubResult');
-  btn.disabled = true;
+  BUSY = true; updateState();
   out.hidden = false; out.className = 'result';
   out.textContent = 'Preparing…';
 
   try {
     // 1) init
-    const initR = await fetch('/api/publish-init', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title: $('caption').value,
-        privacy_level: $('privacy').value,
-        disable_comment: !$('allowComment').checked,
-        disable_duet: !$('allowDuet').checked,
-        disable_stitch: !$('allowStitch').checked,
-        brand_organic_toggle: $('cc').checked && $('ccYours').checked,
-        brand_content_toggle: $('cc').checked && $('ccBranded').checked,
-        video_size: f.size,
-      }),
-    });
+    const initR = mode === 'draft'
+      ? await fetch('/api/upload-init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ video_size: f.size }),
+        })
+      : await fetch('/api/publish-init', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: $('caption').value,
+            privacy_level: $('privacy').value,
+            disable_comment: !$('allowComment').checked,
+            disable_duet: !$('allowDuet').checked,
+            disable_stitch: !$('allowStitch').checked,
+            brand_organic_toggle: $('cc').checked && $('ccYours').checked,
+            brand_content_toggle: $('cc').checked && $('ccBranded').checked,
+            video_size: f.size,
+          }),
+        });
     const init = await initR.json();
     if (!init.upload_url) throw new Error(init.message || init.error || 'Could not start upload');
 
@@ -206,14 +235,16 @@ async function doPublish() {
     if (!put.ok) throw new Error('Upload failed (' + put.status + ')');
 
     // 3) poll status
-    out.textContent = 'Publishing…';
+    out.textContent = mode === 'draft' ? 'Sending to your TikTok inbox…' : 'Publishing…';
     const status = await pollStatus(init.publish_id);
     if (status === 'PUBLISH_COMPLETE' || status === 'SEND_TO_USER_INBOX') {
       out.className = 'result ok';
-      out.textContent = status === 'PUBLISH_COMPLETE'
-        ? '✓ Published to your TikTok. It may take a few minutes to appear on your profile.'
-        : '✓ Sent to your TikTok inbox — finish it in the TikTok app.';
-      $('video').value = ''; $('vinfo').hidden = true; $('preview').hidden = true; updateState();
+      const link = profileUrl();
+      const linkHtml = link ? ` <a href="${link}" target="_blank" rel="noopener">Open your TikTok profile ↗</a>` : '';
+      out.innerHTML = status === 'PUBLISH_COMPLETE'
+        ? '✓ Published to your TikTok. It may take a few minutes to appear on your profile.' + linkHtml
+        : '✓ Sent to your TikTok inbox. Open the TikTok app — tap the notification to edit and post it.';
+      $('video').value = ''; $('vinfo').hidden = true; $('preview').hidden = true;
     } else {
       throw new Error('TikTok returned status: ' + status);
     }
@@ -221,6 +252,7 @@ async function doPublish() {
     out.className = 'result bad';
     out.textContent = '✕ ' + (e.message || 'Something went wrong.');
   } finally {
+    BUSY = false;
     updateState();
   }
 }

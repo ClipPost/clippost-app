@@ -72,3 +72,20 @@ input[type=file]{padding:9px}
 .consent{font-size:13px;color:var(--muted);margin:4px 0 6px}
 #publish{margin-top:14px}
 [hidden]{display:none!important}
+
+.profile{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:20px}
+.pavatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--surface2)}
+.pmeta{flex:1;min-width:160px;font-size:14px;line-height:1.45}
+.pname{font-size:17px}
+.verified{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;
+  background:#20d5ec;color:#06231f;font-size:11px;font-weight:800;vertical-align:1px}
+.pbio{margin-top:4px;color:var(--text);white-space:pre-line}
+.plink{font-size:14px;white-space:nowrap}
+.or{display:flex;align-items:center;gap:12px;margin:16px 0 12px;color:var(--muted);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.btn.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.alt:hover:not(:disabled){background:var(--surface2)}
+.foot{display:flex;justify-content:center;gap:22px;padding:0 22px 34px;font-size:13px}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--text)}
