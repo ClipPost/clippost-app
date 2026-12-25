@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="same-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Allow an app · ClipPost</title>
+<link rel="icon" href="https://clippost.github.io/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="/">
+  <svg class="logo" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="8" fill="#2dd4bf"/><path d="M13 10.5v11l9-5.5-9-5.5Z" fill="#06231f"/></svg>
+  ClipPost</a></header>
+<main class="wrap doc">
+  <h1 id="t">Allow this app to post to your TikTok?</h1>
+  <div class="card" id="ask" hidden>
+    <p><b id="app"></b> wants to connect to your TikTok account through ClipPost.</p>
+    <p class="hint" id="host"></p>
+    <p>It will be able to:</p>
+    <ul>
+      <li>see your account name and posting options</li>
+      <li>post videos, or send them to your TikTok drafts, when you approve them in the app</li>
+    </ul>
+    <p>It never sees your TikTok password or login. You can remove access at any time in your TikTok settings.</p>
+    <p class="hint">Next, TikTok asks you to sign in and choose the account.</p>
+    <button id="yes" class="btn">Allow and continue to TikTok</button>
+    <a class="ghost" id="no" href="/">Cancel</a>
+  </div>
+  <p id="r" class="hint" role="status"></p>
+</main>
+<footer class="foot">
+  <a href="https://clippost.github.io/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+  <a href="https://clippost.github.io/terms.html" target="_blank" rel="noopener">Terms of Service</a>
+</footer>
+<script src="/authorize.js"></script>
+</body>
+</html>

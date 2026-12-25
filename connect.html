@@ -13,15 +13,15 @@
   ClipPost</a></header>
 <main class="wrap doc">
   <h1>Connect your app</h1>
-  <p>If you make videos in your own app or site, you can hand a finished video to ClipPost with one click. It is free, open to everyone and needs no key.</p>
-  <h2>How it works</h2>
+  <p>If you make videos in your own app or site, ClipPost can take them to TikTok. It is free and open to everyone. There are two ways: open ClipPost with the video, or let people connect their account once and post from your own screen.</p>
+  <h2>Opening ClipPost with a video</h2>
   <ol>
     <li>Your app opens ClipPost with the video and a caption.</li>
     <li>The person signs in with their own TikTok account, watches the preview and can change the caption.</li>
     <li>They choose who can see the video and press Publish, or send it to TikTok as a draft.</li>
   </ol>
   <p>Nothing is posted until the person presses the button. Your app never receives their TikTok login.</p>
-  <h2>Add it to your page</h2>
+  <h2>For a web page: open ClipPost</h2>
   <pre>&lt;script src="https://clippost-orpin.vercel.app/clippost.js"&gt;&lt;/script&gt;
 
 button.onclick = async () =&gt; {
@@ -33,7 +33,25 @@ button.onclick = async () =&gt; {
   });
   // 'published', 'draft' or 'unknown'
 };</pre>
-  <h2>Try it</h2>
+  <h2>For your own screen: connect once</h2>
+  <ol>
+    <li>Send the person to <code>/authorize.html</code> with <code>app</code>, <code>redirect_uri</code> (https, or 127.0.0.1 for a desktop app), <code>state</code> and <code>code_challenge</code> (PKCE, S256).</li>
+    <li>They press Allow and sign in on TikTok. Your app gets a <code>code</code>, valid for two minutes.</li>
+    <li>Exchange it for a key: <code>POST /api/v1/token</code> with <code>code</code>, <code>code_verifier</code> and <code>redirect_uri</code>. Keep the key secret.</li>
+  </ol>
+  <pre>Authorization: Bearer cp_...
+
+GET  /api/v1/creator   account name, privacy options, limits
+POST /api/v1/post      title, privacy_level, disable_comment, disable_duet,
+                       disable_stitch, brand_organic_toggle,
+                       brand_content_toggle, video_size, user_approved
+                       (or draft: true)
+                       returns publish_id, upload_url, chunk_size
+PUT  upload_url        the file, in order, in chunk_size parts
+POST /api/v1/status    publish_id</pre>
+  <p>If an answer contains a new <code>key</code>, replace the old one with it.</p>
+  <p>Your screen must follow TikTok's rules for every video: show a preview, the account name and an editable caption, let the person choose who can see it with nothing preselected, keep comments, Duet and Stitch off until they turn them on, offer the commercial content disclosure, show TikTok's Music Usage Confirmation, and post only after they approve. Set <code>user_approved</code> to true only then.</p>
+  <h2>Try opening ClipPost</h2>
   <div class="card">
     <label class="fld"><span>Video</span><input id="f" type="file" accept="video/mp4,video/quicktime"></label>
     <label class="fld"><span>Caption</span><textarea id="c" rows="2" maxlength="2200"></textarea></label>
