@@ -66,8 +66,9 @@ function renderProfile() {
 }
 
 function profileUrl() {
-  if (USER && USER.profile_web_link) return USER.profile_web_link;
+  // username first: TikTok's own profile_web_link can redirect to a broken "@name" + "source=…" address
   if (USER && USER.username) return 'https://www.tiktok.com/@' + encodeURIComponent(USER.username);
+  if (USER && USER.profile_web_link) return USER.profile_web_link;
   return '';
 }
 
@@ -245,6 +246,7 @@ async function doUpload(mode) {
         ? '✓ Published to your TikTok. It may take a few minutes to appear on your profile.' + linkHtml
         : '✓ Sent to your TikTok inbox. Open the TikTok app — tap the notification to edit and post it.';
       $('video').value = ''; $('vinfo').hidden = true; $('preview').hidden = true;
+      out.scrollIntoView({ block: 'center', behavior: 'smooth' });   // the result must not stay off-screen
     } else {
       throw new Error('TikTok returned status: ' + status);
     }

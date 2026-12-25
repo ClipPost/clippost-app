@@ -16,6 +16,7 @@ export default function handler(req, res) {
     response_type: 'code',
     redirect_uri: c.redirect,
     state,
+    disable_auto_auth: '1',   // always show TikTok's authorization page, even if the user approved before
   });
   res.statusCode = 302;
   res.setHeader('Location', `${AUTHORIZE}?${p.toString()}`);
