@@ -89,3 +89,17 @@ input[type=file]{padding:9px}
 .foot{display:flex;justify-content:center;gap:22px;padding:0 22px 34px;font-size:13px}
 .foot a{color:var(--muted)}
 .foot a:hover{color:var(--text)}
+
+/* opened by another app: only the publish form */
+.from{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.handoff .tabs,.handoff #profile,.handoff #who .ghost{display:none}
+.handoff .wrap{padding:18px 16px 30px}
+.handoff label:has(#video),.handoff #vinfo{display:none}
+.handoff .preview{max-height:300px;margin-top:0}
+.sw-acc{margin:12px 0 18px}
+#handClose{margin-top:12px}
+.doc h1{font-size:30px;margin-bottom:12px}
+.doc h2{font-size:18px;margin:28px 0 10px}
+.doc ol{padding-left:22px}
+.doc p,.doc li{max-width:60ch;margin-bottom:8px}
+.doc pre{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;line-height:1.55}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect your app · ClipPost</title>
+<link rel="icon" href="https://clippost.github.io/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="/">
+  <svg class="logo" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="8" fill="#2dd4bf"/><path d="M13 10.5v11l9-5.5-9-5.5Z" fill="#06231f"/></svg>
+  ClipPost</a></header>
+<main class="wrap doc">
+  <h1>Connect your app</h1>
+  <p>If you make videos in your own app or site, you can hand a finished video to ClipPost with one click. It is free, open to everyone and needs no key.</p>
+  <h2>How it works</h2>
+  <ol>
+    <li>Your app opens ClipPost with the video and a caption.</li>
+    <li>The person signs in with their own TikTok account, watches the preview and can change the caption.</li>
+    <li>They choose who can see the video and press Publish, or send it to TikTok as a draft.</li>
+  </ol>
+  <p>Nothing is posted until the person presses the button. Your app never receives their TikTok login.</p>
+  <h2>Add it to your page</h2>
+  <pre>&lt;script src="https://clippost-orpin.vercel.app/clippost.js"&gt;&lt;/script&gt;
+
+button.onclick = async () =&gt; {
+  const { status } = await ClipPost.post({
+    file,                    // Blob or File, mp4 or mov, up to 64 MB
+    caption: 'My new video',
+    app: 'My app',           // shown to the person
+    account: 'username',     // optional: warns if another account is connected
+  });
+  // 'published', 'draft' or 'unknown'
+};</pre>
+  <h2>Try it</h2>
+  <div class="card">
+    <label class="fld"><span>Video</span><input id="f" type="file" accept="video/mp4,video/quicktime"></label>
+    <label class="fld"><span>Caption</span><textarea id="c" rows="2" maxlength="2200"></textarea></label>
+    <button id="b" class="btn" disabled>Open in ClipPost</button>
+    <p id="r" class="hint" role="status"></p>
+  </div>
+</main>
+<footer class="foot">
+  <a href="https://clippost.github.io/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+  <a href="https://clippost.github.io/terms.html" target="_blank" rel="noopener">Terms of Service</a>
+</footer>
+<script src="/clippost.js"></script>
+<script>
+const el = (id) => document.getElementById(id);
+el('f').onchange = () => { el('b').disabled = !el('f').files[0]; };
+el('b').onclick = async () => {
+  el('r').textContent = 'Continue in the ClipPost window.';
+  try {
+    const { status } = await ClipPost.post({ file: el('f').files[0], caption: el('c').value, app: 'ClipPost example' });
+    el('r').textContent = { published: 'Published.', draft: 'Sent as a draft.' }[status] || 'The window was closed. Check your TikTok profile for the result.';
+  } catch (e) { el('r').textContent = e.message; }
+};
+</script>
+</body>
+</html>

@@ -20,6 +20,13 @@ httpOnly session cookie and expires on its own.
 - `POST /api/publish-status` → polls the publish status.
 - `GET /api/logout` → clears the session cookie.
 
+## Connect another app
+
+`/connect.html` explains it, `clippost.js` is the helper. Any site or app can open ClipPost in a window and hand over a video,
+a caption and (optionally) the TikTok username it is meant for. The person still signs in, checks the preview, picks the
+privacy and publishes in ClipPost. The other app only learns `published`, `draft` or `unknown`. While the person signs in,
+the video waits in their own browser (IndexedDB) and is deleted after use.
+
 Scopes used (each one is demonstrated in the app):
 `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.upload`, `video.publish`, `video.list`.
 

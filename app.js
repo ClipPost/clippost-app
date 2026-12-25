@@ -10,6 +10,57 @@ const PRIV_LABEL = {
 
 let USER = null;
 
+/* ---------- Video handed over by another app (public, see /connect.html and clippost.js) ---------- */
+
+// The sender only fills in the form. Privacy, interactions and the publish click always stay with the person.
+let HAND = null;          // { file, caption, account, app, host, origin }
+const HANDOFF = new URLSearchParams(location.search).has('handoff');
+if (HANDOFF) sessionStorage.setItem('cp_handoff', '1');
+const IN_HANDOFF = sessionStorage.getItem('cp_handoff') === '1';
+document.body.classList.toggle('handoff', IN_HANDOFF);
+
+// The video waits in this browser while the person signs in on tiktok.com; it is deleted after use or after an hour.
+const store = (mode, fn) => new Promise((ok, no) => {
+  const o = indexedDB.open('clippost', 1);
+  o.onupgradeneeded = () => o.result.createObjectStore('handoff');
+  o.onerror = () => no(o.error);
+  o.onsuccess = () => {
+    const t = o.result.transaction('handoff', mode), q = fn(t.objectStore('handoff'));
+    t.oncomplete = () => { o.result.close(); ok(q.result); };
+    t.onerror = t.onabort = () => { o.result.close(); no(t.error); };
+  };
+});
+const clearHand = () => store('readwrite', (s) => s.delete('video')).catch(() => {});
+
+if (IN_HANDOFF) addEventListener('message', async (e) => {
+  const d = e.data;
+  if (!window.opener || e.source !== window.opener || !d || d.type !== 'clippost:video' || BUSY) return;
+  if (!(d.file instanceof Blob) || !['video/mp4', 'video/quicktime'].includes(d.file.type)) return handNote('The other app did not send an MP4 or MOV video.');
+  const text = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+  HAND = { file: d.file, caption: text(d.caption, 2200), account: text(d.account, 60).replace(/^@/, ''), app: text(d.app, 40), host: new URL(e.origin).host, origin: e.origin };
+  await store('readwrite', (s) => s.put({ ...HAND, at: Date.now() }, 'video')).catch(() => {});
+  applyHand();
+});
+
+function handNote(t) { $('handFrom').hidden = false; $('handFrom').textContent = t; }
+
+function applyHand() {
+  if (!HAND) return;
+  handNote('Video from ' + (HAND.app ? HAND.app + ' (' + HAND.host + ')' : HAND.host));
+  if (!USER) return;                                     // shown after sign-in
+  const dt = new DataTransfer();
+  dt.items.add(new File([HAND.file], HAND.file.name || 'video.' + (HAND.file.type === 'video/mp4' ? 'mp4' : 'mov'), { type: HAND.file.type }));
+  $('video').files = dt.files; $('video').dispatchEvent(new Event('change'));
+  $('caption').value = HAND.caption; $('caption').dispatchEvent(new Event('input'));
+  updateState();
+}
+
+function reportHand(status) {
+  if (HAND && window.opener) window.opener.postMessage({ type: 'clippost:result', status }, HAND.origin);
+}
+
+let BUSY = false;
+
 init();
 
 async function init() {
@@ -17,6 +68,11 @@ async function init() {
   const params = new URLSearchParams(location.search);
   const err = params.get('error');
   if (location.search) history.replaceState({}, '', '/');
+  if (HANDOFF) { await clearHand(); if (window.opener) window.opener.postMessage({ type: 'clippost:ready' }, '*'); }   // carries no data
+  else if (IN_HANDOFF) {                                                                                               // back from sign-in
+    const h = await store('readonly', (s) => s.get('video')).catch(() => null);
+    if (h && Date.now() - h.at < 3600e3) HAND = h; else clearHand();
+  }
 
   let me = null;
   try {
@@ -31,6 +87,7 @@ async function init() {
 
 function showConnect(err) {
   $('connect').hidden = false;
+  applyHand();
   if (err) {
     $('connErr').hidden = false;
     $('connErr').textContent = 'Could not connect (' + err + '). Please try again.';
@@ -51,6 +108,7 @@ function showApp() {
 
   wirePublish();
   loadCreator();
+  applyHand();
 }
 
 function renderProfile() {
@@ -179,15 +237,21 @@ function updateState() {
   const tooLong = max && VIDEO_SEC && VIDEO_SEC > max;
   const f = $('video').files[0];
   const tooBig = f && f.size > 64 * 1048576;
-  const note = tooLong ? `This video is ${Math.round(VIDEO_SEC)} s — your account can post up to ${max} s.`
+  const wrong = wrongAccount();
+  $('switchAcc').hidden = !wrong;
+  const note = wrong ? `This video is meant for @${HAND.account}, but @${wrong} is connected.` : tooLong ? `This video is ${Math.round(VIDEO_SEC)} s — your account can post up to ${max} s.`
     : tooBig ? 'Video is too large (max 64 MB in this version).' : '';
   if (CREATOR) { $('limitNote').hidden = !note; $('limitNote').textContent = note; }
 
-  $('publish').disabled = BUSY || !CREATOR || !f || !priv.value || tooLong || tooBig || (cc && !yours && !branded);
-  $('draft').disabled = BUSY || !f || tooBig;
+  $('publish').disabled = BUSY || !!wrong || !CREATOR || !f || !priv.value || tooLong || tooBig || (cc && !yours && !branded);
+  $('draft').disabled = BUSY || !!wrong || !f || tooBig;
 }
 
-let BUSY = false;
+/** The connected username when a handed-over video is meant for another account, otherwise ''. */
+function wrongAccount() {
+  const now = (CREATOR && CREATOR.creator_username) || (USER && USER.username) || '';
+  return HAND && HAND.account && now && now.toLowerCase() !== HAND.account.toLowerCase() ? now : '';
+}
 
 /** mode 'direct' = Direct Post (video.publish) · 'draft' = upload to the TikTok inbox (video.upload). */
 async function doUpload(mode) {
@@ -245,9 +309,12 @@ async function doUpload(mode) {
       out.innerHTML = status === 'PUBLISH_COMPLETE'
         ? '✓ Published to your TikTok. It may take a few minutes to appear on your profile.' + linkHtml
         : '✓ Sent to your TikTok inbox. Open the TikTok app — tap the notification to edit and post it.';
+      reportHand(status === 'PUBLISH_COMPLETE' ? 'published' : 'draft');
+      if (IN_HANDOFF) { clearHand(); $('handClose').hidden = false; }
       $('video').value = ''; $('vinfo').hidden = true; $('preview').hidden = true;
       out.scrollIntoView({ block: 'center', behavior: 'smooth' });   // the result must not stay off-screen
     } else {
+      if (status === 'TIMEOUT') { reportHand('unknown'); throw new Error('TikTok is still processing the video. Check your profile before you try again.'); }
       throw new Error('TikTok returned status: ' + status);
     }
   } catch (e) {
