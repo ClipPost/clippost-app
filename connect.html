@@ -13,7 +13,7 @@
   ClipPost</a></header>
 <main class="wrap doc">
   <h1>Connect your app</h1>
-  <p>If you make videos in your own app or site, ClipPost can take them to TikTok. It is free and open to everyone. There are two ways: open ClipPost with the video, or let people connect their account once and post from your own screen.</p>
+  <p>If you make videos in your own app or site, ClipPost can take them to TikTok. It is free and open to everyone. A web page can open ClipPost with the video. A program on the person's own computer can connect their account once and post from its own screen.</p>
   <h2>Opening ClipPost with a video</h2>
   <ol>
     <li>Your app opens ClipPost with the video and a caption.</li>
@@ -33,9 +33,9 @@ button.onclick = async () =&gt; {
   });
   // 'published', 'draft' or 'unknown'
 };</pre>
-  <h2>For your own screen: connect once</h2>
+  <h2>For a desktop program: connect once</h2>
   <ol>
-    <li>Send the person to <code>/authorize.html</code> with <code>app</code>, <code>redirect_uri</code> (https, or 127.0.0.1 for a desktop app), <code>state</code> and <code>code_challenge</code> (PKCE, S256).</li>
+    <li>Send the person to <code>/authorize.html</code> with <code>app</code>, <code>redirect_uri</code> (an http address on 127.0.0.1; other websites cannot connect this way), <code>state</code> and <code>code_challenge</code> (PKCE, S256).</li>
     <li>They press Allow and sign in on TikTok. Your app gets a <code>code</code>, valid for two minutes.</li>
     <li>Exchange it for a key: <code>POST /api/v1/token</code> with <code>code</code>, <code>code_verifier</code> and <code>redirect_uri</code>. Keep the key secret.</li>
   </ol>

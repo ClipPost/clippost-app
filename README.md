@@ -19,7 +19,7 @@ httpOnly session cookie and expires on its own.
 - `POST /api/upload-init` → uploads to the creator's TikTok inbox as a draft (`video.upload`); same browser `PUT`.
 - `POST /api/publish-status` → polls the publish status.
 - `GET /api/accounts`, `POST /api/accounts` → the TikTok accounts connected in this browser (up to 5, one sealed cookie each) and switching.
-- `/authorize.html`, `POST /api/connect`, `/api/v1/*` → other apps connect a TikTok account once and post from their own screen (see `/connect.html`). The app holds a sealed key; nothing is stored here.
+- `/authorize.html`, `POST /api/connect`, `/api/v1/*` → programs on the person's own computer (127.0.0.1 only) connect a TikTok account once and post from their own screen (see `/connect.html`). The app holds a sealed key; nothing is stored here.
 - `GET /api/logout` → forgets the account in use.
 
 Videos up to 64 MB go to TikTok in one request, larger ones (up to 1 GB) in 32 MB chunks.
