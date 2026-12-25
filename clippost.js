@@ -6,7 +6,7 @@
 // and cannot publish on its own.
 (() => {
   const ORIGIN = new URL(document.currentScript.src).origin;
-  /** file: Blob or Promise<Blob> (mp4/mov, max 64 MB) · caption: string or Promise<string> · account: optional TikTok username the video is meant for.
+  /** file: Blob or Promise<Blob> (mp4/mov, max 1 GB) · caption: string or Promise<string> · account: optional TikTok username the video is meant for.
    *  Resolves to { status }: 'published' | 'draft' | 'unknown' (window closed, or the result could not be reported). */
   function post({ file, caption = '', account = '', app = '' }) {
     const w = window.open(ORIGIN + '/?handoff=1', 'clippost', 'popup,width=560,height=860');

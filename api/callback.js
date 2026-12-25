@@ -1,5 +1,5 @@
 // TikTok redirects here with ?code&state. Verify, exchange for a token, seal into cookie.
-import { getCookie, clearCookie, saveSession } from '../lib/session.js';
+import { getCookie, clearCookie, saveSession, accountsFull } from '../lib/session.js';
 import { codeToSession } from '../lib/tiktok.js';
 
 function back(res, q) {
@@ -23,6 +23,7 @@ export default async function handler(req, res) {
   const { sess, error: exErr } = await codeToSession(code);
   if (!sess) return back(res, 'error=' + encodeURIComponent(exErr || 'token'));
 
+  if (accountsFull(req, sess.open_id)) return back(res, 'error=too_many_accounts');
   saveSession(res, sess);
   back(res, 'connected=1');
 }

@@ -103,3 +103,4 @@ input[type=file]{padding:9px}
 .doc ol{padding-left:22px}
 .doc p,.doc li{max-width:60ch;margin-bottom:8px}
 .doc pre{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font-size:13px;line-height:1.55}
+.acc{width:auto;max-width:190px;padding:7px 10px;font-size:14px}

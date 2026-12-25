@@ -2,9 +2,7 @@
 // The browser then PUTs the video bytes straight to upload_url (TikTok), so
 // large files never pass through our server.
 import { json } from '../lib/session.js';
-import { requireSession, apiPost } from '../lib/tiktok.js';
-
-const MAX = 64 * 1024 * 1024; // single-chunk limit for v1
+import { requireSession, apiPost, fileSource, MAX_VIDEO } from '../lib/tiktok.js';
 
 async function readJson(req) {
   const chunks = [];
@@ -30,7 +28,7 @@ export default async function handler(req, res) {
   const size = Number(body.video_size || 0);
 
   if (!size || size < 1) return json(res, 400, { error: 'missing_video_size' });
-  if (size > MAX) return json(res, 400, { error: 'too_large', message: 'Video must be 64 MB or smaller in this version.' });
+  if (size > MAX_VIDEO) return json(res, 400, { error: 'too_large', message: 'Video must be 1 GB or smaller.' });
 
   const payload = {
     post_info: {
@@ -43,17 +41,12 @@ export default async function handler(req, res) {
       brand_content_toggle: branded,
       video_cover_timestamp_ms: 1000,
     },
-    source_info: {
-      source: 'FILE_UPLOAD',
-      video_size: size,
-      chunk_size: size,
-      total_chunk_count: 1,
-    },
+    source_info: fileSource(size),
   };
 
   const j = await apiPost(sess, '/post/publish/video/init/', payload);
   if (!j.data || !j.data.upload_url) {
     return json(res, 200, { error: (j.error && j.error.message) || 'init_failed', raw: j.error || j });
   }
-  return json(res, 200, { publish_id: j.data.publish_id, upload_url: j.data.upload_url });
+  return json(res, 200, { publish_id: j.data.publish_id, upload_url: j.data.upload_url, chunk_size: fileSource(size).chunk_size });
 }

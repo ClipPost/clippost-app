@@ -3,7 +3,7 @@
 import { clearSession } from '../lib/session.js';
 
 export default function handler(req, res) {
-  clearSession(res);
+  clearSession(res, req);
   res.statusCode = 302;
   res.setHeader('Location', '/');
   res.end();

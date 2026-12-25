@@ -26,7 +26,7 @@
 
 button.onclick = async () =&gt; {
   const { status } = await ClipPost.post({
-    file,                    // Blob or File, mp4 or mov, up to 64 MB
+    file,                    // Blob or File, mp4 or mov, up to 1 GB
     caption: 'My new video',
     app: 'My app',           // shown to the person
     account: 'username',     // optional: warns if another account is connected

@@ -9,6 +9,7 @@ const PRIV_LABEL = {
 };
 
 let USER = null;
+let ACCOUNTS = [];        // accounts connected in this browser
 
 /* ---------- Video handed over by another app (public, see /connect.html and clippost.js) ---------- */
 
@@ -51,6 +52,8 @@ function applyHand() {
   const dt = new DataTransfer();
   dt.items.add(new File([HAND.file], HAND.file.name || 'video.' + (HAND.file.type === 'video/mp4' ? 'mp4' : 'mov'), { type: HAND.file.type }));
   $('video').files = dt.files; $('video').dispatchEvent(new Event('change'));
+  const own = wrongAccount() && ACCOUNTS.find((a) => a.username.toLowerCase() === HAND.account.toLowerCase());
+  if (own) useAccount(own.id);                           // the right account is already connected
   $('caption').value = HAND.caption; $('caption').dispatchEvent(new Event('input'));
   updateState();
 }
@@ -82,6 +85,7 @@ async function init() {
 
   if (!me || !me.user) return showConnect(err);
   USER = me.user;
+  ACCOUNTS = await fetch('/api/accounts').then((r) => r.json()).then((j) => j.accounts || []).catch(() => []);
   showApp();
 }
 
@@ -100,6 +104,7 @@ function showApp() {
   $('dname').textContent = USER.display_name || 'TikTok user';
   if (USER.avatar_url) $('avatar').src = USER.avatar_url;
   renderProfile();
+  renderAccounts();
 
   // tabs
   document.querySelectorAll('.tab').forEach((t) =>
@@ -109,6 +114,28 @@ function showApp() {
   wirePublish();
   loadCreator();
   applyHand();
+}
+
+function renderAccounts() {
+  const sel = $('acc');
+  sel.hidden = ACCOUNTS.length < 2; $('dname').hidden = !sel.hidden;
+  sel.innerHTML = ACCOUNTS.map((a) => `<option value="${a.id}"${a.active ? ' selected' : ''}>@${escapeHtml(a.username || 'TikTok user')}</option>`).join('');
+  sel.onchange = () => useAccount(sel.value);
+}
+
+/** Switches to another connected account and shows it everywhere on the page. */
+async function useAccount(id) {
+  if (BUSY) return renderAccounts();
+  const r = await fetch('/api/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  const me = r.ok ? await fetch('/api/me').then((x) => x.json()).catch(() => null) : null;
+  if (!me || !me.user) return renderAccounts();
+  USER = me.user; CREATOR = null;
+  ACCOUNTS.forEach((a) => { a.active = a.id === id; });
+  $('dname').textContent = USER.display_name || 'TikTok user';
+  if (USER.avatar_url) $('avatar').src = USER.avatar_url;
+  renderProfile(); renderAccounts(); updateState();
+  await loadCreator();
+  if (!$('tab-stats').hidden) loadStats();
 }
 
 function renderProfile() {
@@ -236,11 +263,11 @@ function updateState() {
   const max = CREATOR && CREATOR.max_video_post_duration_sec;
   const tooLong = max && VIDEO_SEC && VIDEO_SEC > max;
   const f = $('video').files[0];
-  const tooBig = f && f.size > 64 * 1048576;
+  const tooBig = f && f.size > 1024 * 1048576;
   const wrong = wrongAccount();
   $('switchAcc').hidden = !wrong;
   const note = wrong ? `This video is meant for @${HAND.account}, but @${wrong} is connected.` : tooLong ? `This video is ${Math.round(VIDEO_SEC)} s — your account can post up to ${max} s.`
-    : tooBig ? 'Video is too large (max 64 MB in this version).' : '';
+    : tooBig ? 'Video is too large (max 1 GB).' : '';
   if (CREATOR) { $('limitNote').hidden = !note; $('limitNote').textContent = note; }
 
   $('publish').disabled = BUSY || !!wrong || !CREATOR || !f || !priv.value || tooLong || tooBig || (cc && !yours && !branded);
@@ -289,15 +316,7 @@ async function doUpload(mode) {
 
     // 2) upload the bytes straight to TikTok
     out.textContent = 'Uploading to TikTok…';
-    const put = await fetch(init.upload_url, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': f.type || 'video/mp4',
-        'Content-Range': `bytes 0-${f.size - 1}/${f.size}`,
-      },
-      body: f,
-    });
-    if (!put.ok) throw new Error('Upload failed (' + put.status + ')');
+    await sendFile(init.upload_url, f, init.chunk_size || f.size, (p) => { out.textContent = `Uploading to TikTok… ${p}%`; });
 
     // 3) poll status
     out.textContent = mode === 'draft' ? 'Sending to your TikTok inbox…' : 'Publishing…';
@@ -323,6 +342,25 @@ async function doUpload(mode) {
   } finally {
     BUSY = false;
     updateState();
+  }
+}
+
+/** Sends the file in order, in the chunk size agreed with TikTok; the last chunk also carries the remainder. */
+async function sendFile(url, f, chunk, progress) {
+  const n = Math.max(1, Math.floor(f.size / chunk));
+  for (let i = 0; i < n; i++) {
+    const from = i * chunk, to = i === n - 1 ? f.size : from + chunk;
+    for (let attempt = 1; ; attempt++) {
+      const r = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': f.type || 'video/mp4', 'Content-Range': `bytes ${from}-${to - 1}/${f.size}` },
+        body: f.slice(from, to),
+      }).catch(() => null);
+      if (r && r.ok) break;
+      if ((r && r.status < 500) || attempt === 3) throw new Error('Upload failed' + (r ? ' (' + r.status + ')' : ''));
+      await new Promise((ok) => setTimeout(ok, 1500 * attempt));
+    }
+    if (n > 1) progress(Math.round((to / f.size) * 100));
   }
 }
 
